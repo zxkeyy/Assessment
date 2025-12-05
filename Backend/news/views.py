@@ -5,7 +5,10 @@ from django.core.cache import cache
 from .services import fetch_articles
 from .serializers import ArticleSerializer
 
+
 class ArticleViewSet(viewsets.ViewSet):
+    """ViewSet for the /everything endpoint - search all articles"""
+    
     def list(self, request):
         # Build cache key based on query params
         cache_key = "articles_" + request.GET.urlencode()
@@ -53,7 +56,7 @@ class ArticleViewSet(viewsets.ViewSet):
         if request.GET.get("searchIn"):
             params["searchIn"] = request.GET.get("searchIn")
 
-        raw_data = fetch_articles(params)
+        raw_data = fetch_articles(params, endpoint="everything")
         articles = raw_data.get("articles", [])
 
         serializer = ArticleSerializer(articles, many=True)
@@ -65,6 +68,63 @@ class ArticleViewSet(viewsets.ViewSet):
             "totalResults": raw_data.get("totalResults", 0),
             "page": params.get("page", 1),
             "pageSize": params.get("pageSize", 50)
+        }
+
+        # Cache for 10 min
+        cache.set(cache_key, response_data, 600)
+
+        return Response(response_data)
+
+
+class TopHeadlinesViewSet(viewsets.ViewSet):
+    """ViewSet for the /top-headlines endpoint - top and breaking headlines"""
+    
+    def list(self, request):
+        # Build cache key based on query params
+        cache_key = "top_headlines_" + request.GET.urlencode()
+
+        cached_data = cache.get(cache_key)
+        # if cached_data:
+        #     return Response(cached_data)
+
+        # Build params for NewsAPI top-headlines
+        # Requires at least one of: sources, q, language, country, category
+        params = {
+            "pageSize": 20,  # Default for top-headlines
+            "country": request.GET.get("country", "us"),  # Default to US headlines
+        }
+
+        # Add optional filters only if provided
+        # Note: country/category can't be mixed with sources
+        if request.GET.get("sources"):
+            # If sources is provided, remove country (can't mix them)
+            del params["country"]
+            params["sources"] = request.GET.get("sources")
+
+        if request.GET.get("category"):
+            params["category"] = request.GET.get("category")
+
+        if request.GET.get("q"):
+            params["q"] = request.GET.get("q")
+
+        if request.GET.get("pageSize"):
+            params["pageSize"] = int(request.GET.get("pageSize"))
+
+        if request.GET.get("page"):
+            params["page"] = int(request.GET.get("page"))
+
+        raw_data = fetch_articles(params, endpoint="top-headlines")
+        articles = raw_data.get("articles", [])
+
+        serializer = ArticleSerializer(articles, many=True)
+        data = serializer.data
+
+        # Include total results for pagination info
+        response_data = {
+            "articles": data,
+            "totalResults": raw_data.get("totalResults", 0),
+            "page": params.get("page", 1),
+            "pageSize": params.get("pageSize", 20)
         }
 
         # Cache for 10 min
