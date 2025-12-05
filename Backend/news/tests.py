@@ -16,21 +16,27 @@ class ArticleSerializerTests(TestCase):
         article_data = {
             "title": "Test Article",
             "source": {"id": "bbc-news", "name": "BBC News"},
+            "author": "John Doe",
             "description": "This is a test article description",
+            "url": "https://example.com/article",
+            "urlToImage": "https://example.com/image.jpg",
             "publishedAt": "2025-12-05T10:00:00Z",
-            "url": "https://example.com/article"
+            "content": "This is the article content truncated to 200 chars."
         }
         serializer = ArticleSerializer(data=article_data)
         self.assertTrue(serializer.is_valid())
 
-    def test_article_with_null_description(self):
-        """Test serializing article with null description"""
+    def test_article_with_null_fields(self):
+        """Test serializing article with null optional fields"""
         article_data = {
             "title": "Test Article",
             "source": {"id": "cnn", "name": "CNN"},
+            "author": None,
             "description": None,
+            "url": "https://example.com/article",
+            "urlToImage": None,
             "publishedAt": "2025-12-05T10:00:00Z",
-            "url": "https://example.com/article"
+            "content": None
         }
         serializer = ArticleSerializer(data=article_data)
         self.assertTrue(serializer.is_valid())
@@ -39,9 +45,12 @@ class ArticleSerializerTests(TestCase):
         """Test serializing article missing required title field"""
         article_data = {
             "source": {"id": "bbc-news", "name": "BBC News"},
+            "author": "John Doe",
             "description": "Test description",
+            "url": "https://example.com/article",
+            "urlToImage": "https://example.com/image.jpg",
             "publishedAt": "2025-12-05T10:00:00Z",
-            "url": "https://example.com/article"
+            "content": "Test content"
         }
         serializer = ArticleSerializer(data=article_data)
         self.assertFalse(serializer.is_valid())
@@ -52,13 +61,32 @@ class ArticleSerializerTests(TestCase):
         article_data = {
             "title": "Test Article",
             "source": {"id": "bbc-news", "name": "BBC News"},
+            "author": "John Doe",
             "description": "Test description",
+            "url": "not-a-valid-url",
+            "urlToImage": "https://example.com/image.jpg",
             "publishedAt": "2025-12-05T10:00:00Z",
-            "url": "not-a-valid-url"
+            "content": "Test content"
         }
         serializer = ArticleSerializer(data=article_data)
         self.assertFalse(serializer.is_valid())
         self.assertIn("url", serializer.errors)
+
+    def test_article_invalid_urlToImage(self):
+        """Test serializing article with invalid urlToImage"""
+        article_data = {
+            "title": "Test Article",
+            "source": {"id": "bbc-news", "name": "BBC News"},
+            "author": "John Doe",
+            "description": "Test description",
+            "url": "https://example.com/article",
+            "urlToImage": "not-a-valid-url",
+            "publishedAt": "2025-12-05T10:00:00Z",
+            "content": "Test content"
+        }
+        serializer = ArticleSerializer(data=article_data)
+        self.assertFalse(serializer.is_valid())
+        self.assertIn("urlToImage", serializer.errors)
 
 
 class FetchArticlesServiceTests(TestCase):
@@ -149,9 +177,12 @@ class ArticleViewSetTests(APITestCase):
                 {
                     "title": "Test Article",
                     "source": {"id": "test", "name": "Test Source"},
+                    "author": "Test Author",
                     "description": "Test description",
+                    "url": "https://example.com/article",
+                    "urlToImage": "https://example.com/image.jpg",
                     "publishedAt": "2025-12-05T10:00:00Z",
-                    "url": "https://example.com/article"
+                    "content": "Test content"
                 }
             ]
         }
@@ -175,9 +206,12 @@ class ArticleViewSetTests(APITestCase):
                 {
                     "title": "Python Article",
                     "source": {"id": "dev", "name": "Dev.to"},
+                    "author": "Python Dev",
                     "description": "Python programming",
+                    "url": "https://dev.to/article",
+                    "urlToImage": "https://dev.to/image.jpg",
                     "publishedAt": "2025-12-05T10:00:00Z",
-                    "url": "https://dev.to/article"
+                    "content": "Python article content"
                 }
             ]
         }

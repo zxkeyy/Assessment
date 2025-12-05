@@ -2,7 +2,10 @@ from rest_framework import serializers
 
 class ArticleSerializer(serializers.Serializer):
     title = serializers.CharField()
-    source = serializers.DictField()
     description = serializers.CharField(allow_blank=True, allow_null=True)
-    publishedAt = serializers.DateTimeField()
+    content = serializers.CharField(allow_blank=True, allow_null=True)
     url = serializers.URLField()
+    urlToImage = serializers.URLField(allow_blank=True, allow_null=True)
+    author = serializers.CharField(allow_blank=True, allow_null=True)
+    source = serializers.DictField()
+    publishedAt = serializers.DateTimeField()
