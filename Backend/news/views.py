@@ -1,4 +1,4 @@
-from rest_framework import viewsets
+from rest_framework import viewsets, status
 from rest_framework.response import Response
 from django.core.cache import cache
 
@@ -56,7 +56,19 @@ class ArticleViewSet(viewsets.ViewSet):
         if request.GET.get("searchIn"):
             params["searchIn"] = request.GET.get("searchIn")
 
-        raw_data = fetch_articles(params, endpoint="everything")
+        raw_data, error = fetch_articles(params, endpoint="everything")
+        
+        # Handle error from NewsAPI
+        if error:
+            return Response(
+                {
+                    "error": error.get("message", "An error occurred"),
+                    "code": error.get("code", "unknown"),
+                    "status": error.get("status", "error")
+                },
+                status=error.get("http_status", status.HTTP_400_BAD_REQUEST)
+            )
+        
         articles = raw_data.get("articles", [])
 
         serializer = ArticleSerializer(articles, many=True)
@@ -113,7 +125,19 @@ class TopHeadlinesViewSet(viewsets.ViewSet):
         if request.GET.get("page"):
             params["page"] = int(request.GET.get("page"))
 
-        raw_data = fetch_articles(params, endpoint="top-headlines")
+        raw_data, error = fetch_articles(params, endpoint="top-headlines")
+        
+        # Handle error from NewsAPI
+        if error:
+            return Response(
+                {
+                    "error": error.get("message", "An error occurred"),
+                    "code": error.get("code", "unknown"),
+                    "status": error.get("status", "error")
+                },
+                status=error.get("http_status", status.HTTP_400_BAD_REQUEST)
+            )
+        
         articles = raw_data.get("articles", [])
 
         serializer = ArticleSerializer(articles, many=True)
