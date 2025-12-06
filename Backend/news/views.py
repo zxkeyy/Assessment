@@ -21,8 +21,8 @@ class ArticleViewSet(viewsets.ViewSet):
         # NewsAPI requires at least one of: q, qInTitle, sources, domains
         params = {
             "sortBy": "publishedAt",
-            "pageSize": 50,
-            "q": request.GET.get("q", "news"),  # Default to 'news' if no query provided
+            "pageSize": 15,
+            "q": request.GET.get("q", "world"),  # Default to 'world' if no query provided
         }
 
         # Add optional filters only if provided

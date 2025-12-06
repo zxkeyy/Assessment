@@ -46,10 +46,12 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'rest_framework',
     'news',
+    'corsheaders',
 ]
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'corsheaders.middleware.CorsMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -131,3 +133,7 @@ CACHES = {
         'LOCATION': BASE_DIR / 'cache',
     }
 }
+
+# CORS settings
+CORS_ALLOW_ALL_ORIGINS = True
+# For production, use CORS_ALLOWED_ORIGINS = ['http://localhost:4200'] or your frontend URL
