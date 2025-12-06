@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
-import { Observable, of } from 'rxjs';
-import { tap } from 'rxjs/operators';
+import { HttpClient, HttpParams, HttpErrorResponse } from '@angular/common/http';
+import { Observable, of, throwError } from 'rxjs';
+import { tap, catchError } from 'rxjs/operators';
 import { ArticleCacheService } from './article-cache.service';
 
 export interface Article {
@@ -30,6 +30,12 @@ export interface ArticleFilters {
   language?: string;
   page?: number;
   pageSize?: number;
+}
+
+export interface ApiError {
+  error: string;
+  code: string;
+  status: string;
 }
 
 @Injectable({
@@ -66,8 +72,63 @@ export class ArticleService {
         if (useCache) {
           this.cache.setCached(filters, response);
         }
+      }),
+      catchError((error: HttpErrorResponse) => {
+        return throwError(() => this.handleError(error));
       })
     );
+  }
+
+  private handleError(error: HttpErrorResponse): { message: string; code?: string } {
+    // Check if it's a NewsAPI error response
+    if (error.error && error.error.error) {
+      const apiError = error.error as ApiError;
+      return {
+        message: this.formatErrorMessage(apiError.error, apiError.code),
+        code: apiError.code
+      };
+    }
+
+    // Handle other HTTP errors
+    if (error.status === 0) {
+      return { message: 'Unable to connect to the server. Please check your internet connection.' };
+    }
+
+    if (error.status === 404) {
+      return { message: 'The requested resource was not found.' };
+    }
+
+    if (error.status === 500) {
+      return { message: 'Server error occurred. Please try again later.' };
+    }
+
+    if (error.status === 503) {
+      return { message: 'Service temporarily unavailable. Please try again later.' };
+    }
+
+    // Generic error message
+    return { 
+      message: error.error?.message || error.message || 'An unexpected error occurred. Please try again.'
+    };
+  }
+
+  private formatErrorMessage(errorMessage: string, code: string): string {
+    // Make error messages more user-friendly
+    const errorMappings: { [key: string]: string } = {
+      'parametersMissing': 'Required search parameters are missing.',
+      'apiKeyMissing': 'API key configuration error. Please contact support.',
+      'apiKeyInvalid': 'API key configuration error. Please contact support.',
+      'apiKeyDisabled': 'News service is temporarily unavailable.',
+      'rateLimited': 'Too many requests. You have exceeded the allowed request limit for your NewsAPI account.',
+      'sourcesTooMany': 'Too many news sources selected. Please select fewer sources.',
+      'sourceDoesNotExist': 'One or more selected news sources do not exist.',
+      'timeout': 'Request timed out. Please try again.',
+      'requestException': 'Unable to fetch news. Please check your connection.',
+      'invalidResponse': 'Invalid response from news service. Please try again.'
+    };
+
+    // Return mapped message if available, otherwise use the original
+    return errorMappings[code] || errorMessage;
   }
 
   clearCache(): void {
