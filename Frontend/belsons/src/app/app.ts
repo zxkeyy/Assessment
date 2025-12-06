@@ -65,6 +65,17 @@ export class App implements OnInit, OnDestroy {
     return distanceFromBottom < 200;
   }
 
+  private removeDuplicates(articles: Article[]): Article[] {
+    const seen = new Set<string>();
+    return articles.filter(article => {
+      if (seen.has(article.url)) {
+        return false;
+      }
+      seen.add(article.url);
+      return true;
+    });
+  }
+
   loadArticles(reset: boolean = true, useCache: boolean = true) {
     if (reset) {
       this.currentPage.set(1);
@@ -88,9 +99,16 @@ export class App implements OnInit, OnDestroy {
     this.articleService.getArticles(filters, useCache).subscribe({
       next: (response) => {
         if (reset) {
-          this.articles.set(response.articles);
+          // Remove duplicates from initial load
+          const uniqueArticles = this.removeDuplicates(response.articles);
+          this.articles.set(uniqueArticles);
         } else {
-          this.articles.update(articles => [...articles, ...response.articles]);
+          // Filter out duplicates when appending new articles
+          this.articles.update(articles => {
+            const existingUrls = new Set(articles.map(a => a.url));
+            const newArticles = response.articles.filter(a => !existingUrls.has(a.url));
+            return [...articles, ...newArticles];
+          });
         }
         
         this.totalResults.set(response.totalResults);
