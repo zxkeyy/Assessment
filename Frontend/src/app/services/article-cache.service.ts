@@ -20,6 +20,10 @@ export class ArticleCacheService {
     this.checkStorageAvailability();
   }
 
+  private isOnline(): boolean {
+    return navigator.onLine;
+  }
+
   private checkStorageAvailability(): void {
     try {
       const test = '__storage_test__';
@@ -113,8 +117,8 @@ export class ArticleCacheService {
   }
 
   private cleanupOldEntries(): void {
-    if (!this.storageAvailable) {
-      return;
+    if (!this.storageAvailable || !this.isOnline()) {
+      return; // Don't cleanup when offline for testing
     }
 
     try {
@@ -151,8 +155,8 @@ export class ArticleCacheService {
   }
 
   private clearOldestEntries(count: number): void {
-    if (!this.storageAvailable) {
-      return;
+    if (!this.storageAvailable || !this.isOnline()) {
+      return; // Don't clear when offline for testing
     }
 
     try {
@@ -207,8 +211,8 @@ export class ArticleCacheService {
   }
 
   clearExpired(): void {
-    if (!this.storageAvailable) {
-      return;
+    if (!this.storageAvailable || !this.isOnline()) {
+      return; // Don't clear expired entries when offline for testing
     }
 
     try {
